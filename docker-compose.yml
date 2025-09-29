@@ -1,0 +1,55 @@
+version: '3.9'
+services:
+  drupal:
+    image: drupal:10-apache
+    ports:
+      - "8080:80"    # accessible sur http://localhost:8080
+    volumes:
+      - ./drupal:/var/www/html
+    depends_on:
+      - db
+      - redis
+      - elasticsearch
+    environment:
+      # si tu veux activer Redis pour cache session dès le début
+      DRUPAL_REDIS_HOST: redis
+      DRUPAL_REDIS_PORT: 6379
+
+  db:
+    image: mariadb:10.6
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: drupal
+      MYSQL_USER: drupal
+      MYSQL_PASSWORD: drupal
+    volumes:
+      - db_data:/var/lib/mysql
+
+  redis:
+    image: redis:6
+    ports:
+      - "6379:6379"
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:7.17.23
+    environment:
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+    working_dir: /app
+    command: ["npm", "start"]
+
+volumes:
+  db_data:
+  es_data:
+
